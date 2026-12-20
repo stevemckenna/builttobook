@@ -62,6 +62,12 @@ All working docs are in [`docs/`](docs/).
 | `assets/btb-homepage-hero-mockup-redacted.png` | Redacted homepage hero mockup image for public marketing and email signature use |
 | `assets/btb-homepage-hero-mockup-redacted.webp` | WebP version of the redacted homepage hero mockup image |
 
+### Internal tools
+
+| Folder | What it is |
+|---|---|
+| [grnded-search/](grnded-search/README.md) | Grnded Search Intelligence: internal B2B SEO and GEO delivery workspace built from the clean-room spec (`grnded-search/docs/SPEC.md`). Phase 0 foundation only: all providers are mocks, nothing is deployed. Not client-facing. |
+
 ## How to keep this in sync
 
 - One copy of everything lives here. Edit files in this repo, not in separate chats or projects.

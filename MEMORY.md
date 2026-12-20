@@ -1,6 +1,6 @@
 # MEMORY.md: Built To Book
 
-Last updated: 2026-11-02
+Last updated: 2026-12-20
 
 > **Auto-update instruction:** At the end of every conversation, update this file automatically with anything new: decisions made, progress, or things learned. No need to ask.
 
@@ -20,6 +20,13 @@ This section is current as of 2026-11-02 and overrides older notes below where t
 - **Cold email:** 50 Winnr.app mailboxes warming in Instantly. Going 100% lead magnet based; Steve is building the new lead magnet this week (replaces the free mockup as the cold email magnet). Then landing page, 4-email sequence and leads loaded in Instantly before Nov 15.
 - **Local trade shows:** Millarville Christmas Market (Nov 5 to 8 and 12 to 15). Vendor sheet (303 vendors, 50-vendor priority list) and outreach kit are in the Built To Book Google Drive folder under "Local Trade Shows".
 - **Ad creative:** AI-generated images allowed; Steve uses a custom Gemini avatar for truck scene ads. AI imagery stays illustrative, never presented as real client work.
+
+---
+
+## December 2026 Update
+
+- **Grnded Search Intelligence (internal SEO/GEO platform):** Steve shared a clean-room build spec (Adaptify teardown, Grnded's own design). Claude built Phase 0 in `grnded-search/` on branch `claude/keen-archimedes-mez85u` (2026-12-20): Next.js app, Postgres migrations with RLS, two synthetic tenants, mock providers, job and budget primitives, CI workflow. 119 tests pass locally. Nothing deployed, no paid APIs, no real sites crawled. This is a Grnded internal tool, separate from the Built To Book brand.
+- **Open decisions for Steve (from `grnded-search/docs/backlog.md`):** move to its own private repo or keep in this repo; approve a DataForSEO account ($50 top-up, $5 spike cap) or stay on mocks; first real audit target (spec default: Grnded's own site); Grnded brand colors and fonts for the workspace; Trigger.dev vs a simple Postgres queue.
 
 ---
 

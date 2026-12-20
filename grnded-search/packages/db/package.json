@@ -1,0 +1,26 @@
+{
+  "name": "@grnded/db",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "main": "./src/index.ts",
+  "types": "./src/index.ts",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json",
+    "lint": "tsc -p tsconfig.json --noUnusedLocals --noUnusedParameters",
+    "migrate": "node --experimental-strip-types src/cli.ts migrate",
+    "seed": "node --experimental-strip-types src/cli.ts seed",
+    "reset": "node --experimental-strip-types src/cli.ts reset"
+  },
+  "dependencies": {
+    "@grnded/domain": "workspace:*",
+    "pg": "^8.16.0",
+    "zod": "^4.1.0"
+  },
+  "devDependencies": {
+    "@types/pg": "^8.15.0"
+  }
+}
