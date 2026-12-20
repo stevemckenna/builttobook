@@ -6,7 +6,9 @@ import { createProviders } from "../src/registry";
 /**
  * Employer-side keyword demand per role for the Not-Looking Talent offer.
  * Roles come from grndedagency.com/cost-to-hire-construction-trades-workers/.
- * One keyword_suggestions task per role (~$0.013 each). Same opt-in rules as
+ * One keyword_suggestions task per role (~$0.013 each). Seed template via
+ * SPIKE_SEED_TEMPLATE (default "{role} staffing"; "{role} recruiting" returned
+ * almost nothing on 2026-12-20). Same opt-in rules as
  * dataforseo.spike.ts; set SPIKE_CONFIRM=grndedagency.com.
  */
 const ROLES = [
@@ -30,14 +32,14 @@ it("role recruiting demand", async () => {
   let usd = 0;
   for (const role of ROLES) {
     try {
-      const r = await seo.keywordIdeas({ orgId: "spike", siteId: "grnded", runId: "roles" }, [`${role} recruiting`], market);
+      const r = await seo.keywordIdeas({ orgId: "spike", siteId: "grnded", runId: "roles" }, [(process.env.SPIKE_SEED_TEMPLATE ?? "{role} staffing").replace("{role}", role)], market);
       usd += r.provenance.actualUsd ?? 0;
       out.push({ role, usd: r.provenance.actualUsd, rows: r.data });
     } catch (e) {
       out.push({ role, error: (e as Error).message });
     }
   }
-  const file = fileURLToPath(new URL(`../../../spike-output/roles-${market.country}.json`, import.meta.url));
+  const file = fileURLToPath(new URL(`../../../spike-output/roles-${market.country}-${(process.env.SPIKE_SEED_TEMPLATE ?? "{role} staffing").replace(/[^a-z]+/gi, "_")}.json`, import.meta.url));
   writeFileSync(file, JSON.stringify({ market, usd, out }, null, 2));
   expect(usd).toBeLessThanOrEqual(Number(process.env.REAL_PROVIDER_SPEND_CAP_USD));
 });
