@@ -26,6 +26,8 @@ This section is current as of 2026-11-02 and overrides older notes below where t
 ## December 2026 Update
 
 - **Grnded Search Intelligence (internal SEO/GEO platform):** now lives in its own private repo, `stevemckenna/grnded-search` (moved with full history 2026-12-20). Built from Steve's clean-room spec. Phase 0 plus: Grnded brand applied, DataForSEO adapter (pay-as-you-go account, spend-capped), Postgres job queue (ADR 0003). First target is grndedagency.com, focused on the Not-Looking Talent offer, not the growth-marketing offers. Its decisions and backlog live in that repo's `docs/backlog.md`. This is a Grnded internal tool, separate from the Built To Book brand.
+- **Forms rule (Steve, 2026-12-20):** forms are always built in GoHighLevel, on every page (Grnded and Built To Book), so the workflows stay consistent. Never code a form into a page. Page code gets a marked spot for the GHL inline embed, and the handoff says how to build the form in GHL (fields, hidden Page Source field, workflow triggers, test).
+- **grndedagency.com construction recruiting firms page:** design and copy done for Theo to build, in `stevemckenna/Grnded` PR #15 (`projects/website/pages/construction-recruiting-firms/`). URL `/construction-recruiting-firms/`, targets "construction recruiting firms" (about 2,900 US searches a month). The form is a duplicate of the Not-Looking Talent GHL form with a hidden Page Source field set to `construction-recruiting-firms`. Steve still to confirm the "$1,500/month" price line before publishing.
 
 ---
 
