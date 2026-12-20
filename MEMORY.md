@@ -1,6 +1,6 @@
 # MEMORY.md: Built To Book
 
-Last updated: 2026-11-02
+Last updated: 2026-12-20
 
 > **Auto-update instruction:** At the end of every conversation, update this file automatically with anything new: decisions made, progress, or things learned. No need to ask.
 
@@ -20,6 +20,12 @@ This section is current as of 2026-11-02 and overrides older notes below where t
 - **Cold email:** 50 Winnr.app mailboxes warming in Instantly. Going 100% lead magnet based; Steve is building the new lead magnet this week (replaces the free mockup as the cold email magnet). Then landing page, 4-email sequence and leads loaded in Instantly before Nov 15.
 - **Local trade shows:** Millarville Christmas Market (Nov 5 to 8 and 12 to 15). Vendor sheet (303 vendors, 50-vendor priority list) and outreach kit are in the Built To Book Google Drive folder under "Local Trade Shows".
 - **Ad creative:** AI-generated images allowed; Steve uses a custom Gemini avatar for truck scene ads. AI imagery stays illustrative, never presented as real client work.
+
+---
+
+## December 2026 Update
+
+- **Grnded Search Intelligence (internal SEO/GEO platform):** now lives in its own private repo, `stevemckenna/grnded-search` (moved with full history 2026-12-20). Built from Steve's clean-room spec. Phase 0 plus: Grnded brand applied, DataForSEO adapter (pay-as-you-go account, spend-capped), Postgres job queue (ADR 0003). First target is grndedagency.com, focused on the Not-Looking Talent offer, not the growth-marketing offers. Its decisions and backlog live in that repo's `docs/backlog.md`. This is a Grnded internal tool, separate from the Built To Book brand.
 
 ---
 
