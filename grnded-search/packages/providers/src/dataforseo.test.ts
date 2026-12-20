@@ -82,6 +82,24 @@ describe("DataForSEO adapter", () => {
     ]);
   });
 
+  it("never reports a Google redirect as the ranking domain", async () => {
+    const { p, calls } = provider(() => ({
+      body: envelope([
+        { type: "organic", rank_group: 1, url: "https://google.com/goto?url=abc", domain: "google.com", title: "A", breadcrumb: "https://www.rival.example › Offerings" },
+        { type: "organic", rank_group: 2, url: "https://google.com/goto?url=def", domain: "google.com", title: "B", breadcrumb: null },
+        { type: "organic", rank_group: 3, url: "https://other.example/page", domain: "other.example", title: "C" },
+      ]),
+    }));
+    const r = await p.serp(scope, "fractional cmo calgary", CA);
+    expect((calls[0]!.body as Record<string, unknown>[])[0]!.resolve_goto_urls).toBe(true);
+    expect(r.data.map((x) => [x.position, x.domain, x.url])).toEqual([
+      [1, "rival.example", "https://www.rival.example"],
+      [3, "other.example", "https://other.example/page"],
+    ]);
+    expect(r.warnings.join(" ")).toMatch(/breadcrumb/);
+    expect(r.warnings.join(" ")).toMatch(/position 2: unresolved/);
+  });
+
   it("drops the target itself from competitors", async () => {
     const { p } = provider(() => ({ body: envelope([{ domain: "grndedagency.com", intersections: 99 }, { domain: "rival.example", intersections: 7 }]) }));
     const r = await p.competitors(scope, "grndedagency.com", CA);

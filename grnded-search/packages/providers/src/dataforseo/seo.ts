@@ -50,6 +50,7 @@ const SerpItem = z.object({
   url: z.string().nullable().optional(),
   domain: z.string().nullable().optional(),
   title: z.string().nullable().optional(),
+  breadcrumb: z.string().nullable().optional(),
 });
 
 const CompetitorItem = z.object({
@@ -85,6 +86,37 @@ export function mapKeywordItem(i: z.infer<typeof LabsKeywordItem>): KeywordIdea 
     difficulty: typeof kd === "number" && kd >= 0 && kd <= 100 ? kd : null,
     intent: intent.success ? intent.data : null,
   };
+}
+
+/**
+ * Live responses (2026-12-20) gave Google redirect links (`google.com/goto?...`)
+ * with `domain: "google.com"`; the real site was only in `breadcrumb`. We ask for
+ * resolved URLs and, if a redirect still comes back, take the origin from the
+ * breadcrumb so the domain is never reported as google.com.
+ */
+export function mapSerpItem(i: z.infer<typeof SerpItem>, warnings: string[]): SerpResult | null {
+  if (i.type !== "organic" || !i.rank_group || !i.url) return null;
+  let url = i.url;
+  let domain = i.domain ?? null;
+  let host: string | null = null;
+  try {
+    host = new URL(url).hostname;
+  } catch {
+    return null;
+  }
+  const isRedirect = /(^|\.)google\.[a-z.]+$/.test(host) && new URL(url).pathname.startsWith("/goto");
+  if (isRedirect) {
+    const origin = i.breadcrumb?.match(/^https?:\/\/[^\s/›]+/)?.[0];
+    if (!origin) {
+      warnings.push(`position ${i.rank_group}: unresolved Google redirect dropped`);
+      return null;
+    }
+    url = origin;
+    domain = new URL(origin).hostname;
+    warnings.push(`position ${i.rank_group}: URL is the site origin from the breadcrumb, not the exact page`);
+  }
+  if (!domain || /(^|\.)google\.[a-z.]+$/.test(domain)) domain = new URL(url).hostname;
+  return { position: i.rank_group, url, domain: domain.replace(/^www\./, ""), title: i.title ?? null, type: i.type };
 }
 
 export type DataForSeoProviderOptions = { now?: () => Date; keywordLimit?: number; competitorLimit?: number };
@@ -139,11 +171,17 @@ export class DataForSeoProvider implements SeoProvider {
 
   serp(scope: SiteScope, query: string, market: Market, opts?: CallOptions) {
     void scope;
-    const task = { keyword: normalizeQuery(query), ...locationParams(market), device: market.device ?? "desktop", depth: 10 };
+    const task = {
+      keyword: normalizeQuery(query),
+      ...locationParams(market),
+      device: market.device ?? "desktop",
+      depth: 10,
+      resolve_goto_urls: true,
+    };
     return this.call("serp.google.organic.live", "/v3/serp/google/organic/live/regular", task, ESTIMATES.serpLivePer10, opts, (r, w) =>
       parseItems(SerpItem, r, w)
-        .filter((i) => i.type === "organic" && i.url && i.domain && i.rank_group)
-        .map((i): SerpResult => ({ position: i.rank_group!, url: i.url!, domain: i.domain!, title: i.title ?? null, type: i.type })),
+        .map((i) => mapSerpItem(i, w))
+        .filter((x): x is SerpResult => x !== null),
     );
   }
 

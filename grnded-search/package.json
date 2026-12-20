@@ -19,7 +19,7 @@
     "secrets:scan": "node scripts/secret-scan.mjs",
     "check": "pnpm typecheck && pnpm lint && pnpm secrets:scan && pnpm test",
     "db:reset": "pnpm --filter @grnded/db run reset",
-    "spike:dataforseo": "vitest run --config vitest.spike.config.ts"
+    "spike:dataforseo": "NODE_USE_ENV_PROXY=1 vitest run --config vitest.spike.config.ts"
   },
   "devDependencies": {
     "@types/node": "^22.19.0",

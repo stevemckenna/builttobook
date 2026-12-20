@@ -1,4 +1,5 @@
 import { mkdirSync, writeFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 import { expect, it } from "vitest";
 import { createProviders } from "../src/registry";
 
@@ -9,7 +10,8 @@ import { createProviders } from "../src/registry";
  *   REAL_PROVIDER_SPEND_CAP_USD=<= 5  SPIKE_CONFIRM=grndedagency.com
  *   and either DATAFORSEO_LOGIN + DATAFORSEO_PASSWORD, or DATAFORSEO_AUTH_VIA_PROXY=true
  *   (a cloud environment whose proxy injects the saved credential; the values
- *   sent from here are placeholders the proxy replaces).
+ *   sent from here are placeholders the proxy replaces). Node's fetch only uses
+ *   that proxy with NODE_USE_ENV_PROXY=1, which `pnpm spike:dataforseo` sets.
  * Output goes to spike-output/ (gitignored). Raw vendor rows are not committed.
  */
 const TARGET = "grndedagency.com";
@@ -50,8 +52,9 @@ it("DataForSEO live spike for grndedagency.com", async () => {
   await step("serp", () => seo.serp(scope, SERP_QUERY, MARKET));
   report.totalActualUsd = total;
 
-  mkdirSync("../../spike-output", { recursive: true });
-  const file = `../../spike-output/dataforseo-${new Date().toISOString().slice(0, 10)}.json`;
+  const dir = fileURLToPath(new URL("../../../spike-output/", import.meta.url));
+  mkdirSync(dir, { recursive: true });
+  const file = `${dir}dataforseo-${new Date().toISOString().slice(0, 10)}.json`;
   writeFileSync(file, JSON.stringify(report, null, 2));
   console.log(JSON.stringify({ file, totalActualUsd: total, steps: steps.map((s) => ({ ...(s as object), sample: undefined })) }, null, 2));
   expect(total).toBeLessThanOrEqual(cap);
