@@ -28,25 +28,52 @@ const envelope = (items: unknown[], cost = 0.0125, code = 20000) => ({
   tasks: [{ id: "t1", status_code: code, status_message: code === 20000 ? "Ok." : "error", cost, result: [{ items }] }],
 });
 
-function provider(respond: Parameters<typeof fakeFetch>[0], capUsd = 1) {
+function provider(respond: Parameters<typeof fakeFetch>[0], capUsd = 1, strategy: "suggestions" | "ideas" = "suggestions") {
   const { f, calls } = fakeFetch(respond);
   const guard = new SpendGuard(capUsd * 1_000_000);
   const client = new DataForSeoClient({ login: LOGIN, password: PASSWORD, guard, fetch: f });
-  return { p: new DataForSeoProvider(client, { now: () => new Date("2026-12-20T00:00:00Z") }), calls, guard };
+  return { p: new DataForSeoProvider(client, { now: () => new Date("2026-12-20T00:00:00Z"), keywordStrategy: strategy }), calls, guard };
 }
 
 describe("DataForSEO adapter", () => {
-  it("sends Basic auth, one task, and location_name when no code is verified", async () => {
+  it("sends Basic auth and one keyword_suggestions task per unique seed", async () => {
     const { p, calls } = provider(() => ({ body: envelope([]) }));
-    await p.keywordIdeas(scope, ["Fractional CMO", "fractional cmo"], CA);
-    expect(calls).toHaveLength(1);
-    expect(calls[0]!.url).toBe("https://api.dataforseo.com/v3/dataforseo_labs/google/keyword_ideas/live");
+    await p.keywordIdeas(scope, ["Construction Recruiting", "construction recruiting", "hire electricians"], CA);
+    expect(calls).toHaveLength(2);
+    expect(calls[0]!.url).toBe("https://api.dataforseo.com/v3/dataforseo_labs/google/keyword_suggestions/live");
     expect(calls[0]!.headers.Authorization).toBe(`Basic ${Buffer.from(`${LOGIN}:${PASSWORD}`).toString("base64")}`);
-    expect(calls[0]!.body).toEqual([{ keywords: ["fractional cmo"], location_name: "Canada", language_code: "en", limit: 50 }]);
+    expect(calls[0]!.body).toEqual([
+      { keyword: "construction recruiting", location_name: "Canada", language_code: "en", limit: 25, order_by: ["keyword_info.search_volume,desc"] },
+    ]);
+  });
+
+  it("merges seeds, dedupes and sorts by volume with unknown volumes last", async () => {
+    const { p } = provider((c) => {
+      const seed = (c.body as { keyword: string }[])[0]!.keyword;
+      return {
+        body: envelope(
+          seed === "a"
+            ? [{ keyword: "a one", keyword_info: { search_volume: 10 } }, { keyword: "shared", keyword_info: { search_volume: 500 } }]
+            : [{ keyword: "Shared", keyword_info: { search_volume: 500 } }, { keyword: "b unknown", keyword_info: { search_volume: null } }],
+          0.013,
+        ),
+      };
+    });
+    const r = await p.keywordIdeas(scope, ["a", "b"], CA);
+    expect(r.data.map((k) => k.query)).toEqual(["shared", "a one", "b unknown"]);
+    expect(r.provenance.actualUsd).toBeCloseTo(0.026);
+    expect(r.provenance.endpoint).toBe("labs.keyword_suggestions");
+  });
+
+  it("caps the number of paid seed tasks per call", async () => {
+    const { p, calls } = provider(() => ({ body: envelope([]) }));
+    await expect(p.keywordIdeas(scope, Array.from({ length: 11 }, (_, i) => `seed ${i}`), CA)).rejects.toMatchObject({ kind: "not_enabled" });
+    expect(calls).toHaveLength(0);
   });
 
   it("maps keyword items and keeps unknowns as null, never zero", async () => {
-    const { p } = provider(() => ({
+    const { p } = provider(
+      () => ({
       body: envelope([
         {
           keyword: "fractional cmo calgary",
@@ -57,14 +84,17 @@ describe("DataForSEO adapter", () => {
         { keyword: "growth officer", keyword_info: { search_volume: null, cpc: null }, keyword_properties: null, search_intent_info: null },
         { nope: true },
       ]),
-    }));
+      }),
+      1,
+      "ideas",
+    );
     const r = await p.keywordIdeas(scope, ["fractional cmo"], CA);
     expect(r.data).toEqual([
       { query: "fractional cmo calgary", normalizedQuery: "fractional cmo calgary", volumeEstimate: 90, cpcUsd: 6.5, difficulty: 12, intent: "commercial" },
       { query: "growth officer", normalizedQuery: "growth officer", volumeEstimate: null, cpcUsd: null, difficulty: null, intent: null },
     ]);
     expect(r.warnings).toContain("1 item(s) failed validation and were dropped");
-    expect(r.provenance).toMatchObject({ provider: "dataforseo", mock: false, actualUsd: 0.0125 });
+    expect(r.provenance).toMatchObject({ provider: "dataforseo", mock: false, actualUsd: 0.0125, endpoint: "labs.keyword_ideas" });
   });
 
   it("maps organic SERP rows only", async () => {
@@ -107,6 +137,7 @@ describe("DataForSEO adapter", () => {
   });
 
   it("refuses a call that would breach the spend cap, before any request", async () => {
+    // keyword_suggestions estimate for one seed is about $0.018, above a $0.01 cap.
     const { p, calls } = provider(() => ({ body: envelope([]) }), 0.01);
     await expect(p.keywordIdeas(scope, ["x"], CA)).rejects.toMatchObject({ kind: "not_enabled" });
     expect(calls).toHaveLength(0);

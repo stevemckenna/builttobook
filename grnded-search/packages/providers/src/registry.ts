@@ -19,6 +19,8 @@ export type ProviderEnv = {
   DATAFORSEO_PASSWORD?: string;
   /** Hard per-process cap in USD for real SEO calls. Required for any real adapter. */
   REAL_PROVIDER_SPEND_CAP_USD?: string;
+  /** Total keyword rows wanted per keywordIdeas call (split across seeds). Default 50. */
+  DATAFORSEO_KEYWORD_LIMIT?: string;
 };
 
 export type Providers = {
@@ -71,7 +73,8 @@ export function createProviders(
       guard: new SpendGuard(Math.round(capUsd * 1_000_000)),
       fetch: deps.fetch,
     });
-    seo = new DataForSeoProvider(client);
+    const kwLimit = Number(env.DATAFORSEO_KEYWORD_LIMIT ?? 50);
+    seo = new DataForSeoProvider(client, { keywordLimit: Number.isInteger(kwLimit) && kwLimit > 0 && kwLimit <= 500 ? kwLimit : 50 });
   }
   return {
     seo,

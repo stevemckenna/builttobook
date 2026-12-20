@@ -15,9 +15,26 @@ import { createProviders } from "../src/registry";
  * Output goes to spike-output/ (gitignored). Raw vendor rows are not committed.
  */
 const TARGET = "grndedagency.com";
-const MARKET = { country: "CA", language: "en" };
-const SEEDS = ["fractional cmo", "chief growth officer", "outsourced marketing director"];
-const SERP_QUERY = "fractional cmo calgary";
+/**
+ * Not-Looking Talent offer (grndedagency.com/services/not-looking-talent/):
+ * employers in construction, skilled trades and industrial services who cannot
+ * fill roles. Seeds are employer-side hiring searches, not job-seeker searches.
+ * US first: the 2026-12-20 test showed most demand is US; Canada is far smaller.
+ */
+const MARKET = { country: (process.env.SPIKE_COUNTRY ?? "US").toUpperCase(), language: "en" };
+const SEEDS = [
+  "construction recruiting",
+  "skilled trades recruiting",
+  "hire electricians",
+  "hire plumbers",
+  "hiring hvac technicians",
+  "hire welders",
+  "cost to hire construction workers",
+  "how to find skilled workers",
+  "construction labor shortage",
+  "passive candidates",
+];
+const SERP_QUERY = "construction recruiting firms";
 
 it("DataForSEO live spike for grndedagency.com", async () => {
   const e = process.env;

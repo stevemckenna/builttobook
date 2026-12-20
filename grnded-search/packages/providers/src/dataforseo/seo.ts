@@ -119,17 +119,37 @@ export function mapSerpItem(i: z.infer<typeof SerpItem>, warnings: string[]): Se
   return { position: i.rank_group, url, domain: domain.replace(/^www\./, ""), title: i.title ?? null, type: i.type };
 }
 
-export type DataForSeoProviderOptions = { now?: () => Date; keywordLimit?: number; competitorLimit?: number };
+/**
+ * "suggestions" (default): Labs keyword_suggestions, one task per seed. Results
+ * always contain the seed phrase, so they stay on-topic. Live test 2026-12-20:
+ * keyword_ideas on employer hiring seeds drifted to job-seeker terms
+ * ("indeed jobs toronto"), the opposite side of the market.
+ * "ideas": Labs keyword_ideas, one task for all seeds, broader category matches.
+ */
+export type KeywordStrategy = "suggestions" | "ideas";
+
+export type DataForSeoProviderOptions = {
+  now?: () => Date;
+  keywordLimit?: number;
+  competitorLimit?: number;
+  keywordStrategy?: KeywordStrategy;
+  /** Max seeds per keywordIdeas call in "suggestions" mode (each seed is a paid task). */
+  maxSeeds?: number;
+};
 
 export class DataForSeoProvider implements SeoProvider {
   readonly name = DATAFORSEO_PROVIDER;
   private readonly now: () => Date;
   private readonly keywordLimit: number;
   private readonly competitorLimit: number;
+  private readonly keywordStrategy: KeywordStrategy;
+  private readonly maxSeeds: number;
   constructor(private readonly client: DataForSeoClient, opts: DataForSeoProviderOptions = {}) {
     this.now = opts.now ?? (() => new Date());
     this.keywordLimit = opts.keywordLimit ?? 50;
     this.competitorLimit = opts.competitorLimit ?? 20;
+    this.keywordStrategy = opts.keywordStrategy ?? "suggestions";
+    this.maxSeeds = opts.maxSeeds ?? 10;
   }
 
   private async call<T>(
@@ -158,15 +178,53 @@ export class DataForSeoProvider implements SeoProvider {
     };
   }
 
-  keywordIdeas(scope: SiteScope, seeds: string[], market: Market, opts?: CallOptions) {
+  async keywordIdeas(scope: SiteScope, seeds: string[], market: Market, opts?: CallOptions): Promise<Result<KeywordIdea[]>> {
     void scope;
-    const keywords = [...new Set(seeds.map(normalizeQuery))].filter(Boolean).slice(0, 200);
+    const keywords = [...new Set(seeds.map(normalizeQuery))].filter(Boolean);
     if (!keywords.length) throw new ProviderError("bad_response", this.name, "no seed keywords");
-    const task = { keywords, ...locationParams(market), limit: this.keywordLimit };
-    const estimate = ESTIMATES.labsTask + ESTIMATES.labsPerItem * this.keywordLimit;
-    return this.call("labs.keyword_ideas", "/v3/dataforseo_labs/google/keyword_ideas/live", task, estimate, opts, (r, w) =>
-      normalizeKeywordIdeas(this.name, parseItems(LabsKeywordItem, r, w).map(mapKeywordItem)),
-    );
+    const loc = locationParams(market);
+    if (this.keywordStrategy === "ideas") {
+      const task = { keywords: keywords.slice(0, 200), ...loc, limit: this.keywordLimit };
+      const estimate = ESTIMATES.labsTask + ESTIMATES.labsPerItem * this.keywordLimit;
+      return this.call("labs.keyword_ideas", "/v3/dataforseo_labs/google/keyword_ideas/live", task, estimate, opts, (r, w) =>
+        normalizeKeywordIdeas(this.name, parseItems(LabsKeywordItem, r, w).map(mapKeywordItem)),
+      );
+    }
+    if (keywords.length > this.maxSeeds) {
+      throw new ProviderError("not_enabled", this.name, `${keywords.length} seeds exceeds the ${this.maxSeeds}-seed limit per call`);
+    }
+    const perSeed = Math.max(1, Math.ceil(this.keywordLimit / keywords.length));
+    const estimate = ESTIMATES.labsTask + ESTIMATES.labsPerItem * perSeed;
+    const byQuery = new Map<string, KeywordIdea>();
+    const warnings: string[] = [];
+    let actualUsd = 0;
+    let estimatedUsd = 0;
+    const tasks: unknown[] = [];
+    for (const keyword of keywords) {
+      const task = { keyword, ...loc, limit: perSeed, order_by: ["keyword_info.search_volume,desc"] };
+      tasks.push(task);
+      estimatedUsd += estimate;
+      const r = await this.call("labs.keyword_suggestions", "/v3/dataforseo_labs/google/keyword_suggestions/live", task, estimate, opts, (res, w) =>
+        normalizeKeywordIdeas(this.name, parseItems(LabsKeywordItem, res, w).map(mapKeywordItem)),
+      );
+      actualUsd += r.provenance.actualUsd ?? 0;
+      warnings.push(...r.warnings.map((x) => `${keyword}: ${x}`));
+      for (const idea of r.data) if (!byQuery.has(idea.normalizedQuery)) byQuery.set(idea.normalizedQuery, idea);
+    }
+    const data = [...byQuery.values()].sort((a, b) => (b.volumeEstimate ?? -1) - (a.volumeEstimate ?? -1));
+    return {
+      data,
+      warnings,
+      provenance: {
+        provider: this.name,
+        endpoint: "labs.keyword_suggestions",
+        fetchedAt: this.now().toISOString(),
+        requestHash: requestHash(this.name, "labs.keyword_suggestions", tasks),
+        estimatedUsd,
+        actualUsd,
+        mock: false,
+      },
+    };
   }
 
   serp(scope: SiteScope, query: string, market: Market, opts?: CallOptions) {

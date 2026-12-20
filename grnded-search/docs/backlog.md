@@ -45,6 +45,6 @@ Exit: demonstrated on Grnded's own site or an agreed staging target (needs Steve
 
 1. **Repo:** its own private repo. Blocked on Steve creating an empty private repo (this session's GitHub access cannot create repos); then the folder moves with history.
 2. **DataForSEO:** approved. Steve creates a pay-as-you-go account (Labs and SERP API only; no Backlinks subscription). Adapter built (`packages/providers/src/dataforseo/`); capped live spike (`pnpm spike:dataforseo`, $5 max) pending credentials.
-3. **First real target:** grndedagency.com.
+3. **First real target:** grndedagency.com, focused on the **Not-Looking Talent** offer (employers in construction, skilled trades and industrial services who can't fill roles), not the growth-marketing offers. Keyword seeds are employer-side hiring searches; US first, since the 2026-12-20 test showed most demand is US. Intent needs a human check: "plumbers for hire" and "electricians for hire" are mostly homeowners booking a service, and "hiring hvac technicians" is mostly job seekers.
 4. **Brand:** Grnded Agency design system applied (navy dark theme, Montserrat 400/600, pill controls, gold as the single accent).
 5. **Jobs:** Postgres queue on `job_runs` (ADR 0003). No Trigger.dev for the first release.

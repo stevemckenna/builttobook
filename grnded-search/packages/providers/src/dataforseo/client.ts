@@ -81,7 +81,7 @@ export class DataForSeoClient {
     this.authHeader = `Basic ${Buffer.from(`${opts.login}:${opts.password}`).toString("base64")}`;
     this.fetchImpl = opts.fetch ?? (globalThis.fetch as unknown as FetchLike);
     this.baseUrl = (opts.baseUrl ?? DATAFORSEO_BASE_URL).replace(/\/+$/, "");
-    this.timeoutMs = opts.timeoutMs ?? 60_000;
+    this.timeoutMs = opts.timeoutMs ?? 120_000; // resolve_goto_urls can add up to 40 s
   }
 
   get guard(): SpendGuard {
