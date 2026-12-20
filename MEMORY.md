@@ -25,8 +25,7 @@ This section is current as of 2026-11-02 and overrides older notes below where t
 
 ## December 2026 Update
 
-- **Grnded Search Intelligence (internal SEO/GEO platform):** Steve shared a clean-room build spec (Adaptify teardown, Grnded's own design). Claude built Phase 0 in `grnded-search/` on branch `claude/keen-archimedes-mez85u` (2026-12-20): Next.js app, Postgres migrations with RLS, two synthetic tenants, mock providers, job and budget primitives, CI workflow. 119 tests pass locally. Nothing deployed, no paid APIs, no real sites crawled. This is a Grnded internal tool, separate from the Built To Book brand.
-- **Open decisions for Steve (from `grnded-search/docs/backlog.md`):** move to its own private repo or keep in this repo; approve a DataForSEO account ($50 top-up, $5 spike cap) or stay on mocks; first real audit target (spec default: Grnded's own site); Grnded brand colors and fonts for the workspace; Trigger.dev vs a simple Postgres queue.
+- **Grnded Search Intelligence (internal SEO/GEO platform):** now lives in its own private repo, `stevemckenna/grnded-search` (moved with full history 2026-12-20). Built from Steve's clean-room spec. Phase 0 plus: Grnded brand applied, DataForSEO adapter (pay-as-you-go account, spend-capped), Postgres job queue (ADR 0003). First target is grndedagency.com, focused on the Not-Looking Talent offer, not the growth-marketing offers. Its decisions and backlog live in that repo's `docs/backlog.md`. This is a Grnded internal tool, separate from the Built To Book brand.
 
 ---
 
