@@ -36,15 +36,15 @@ Order of work, each with tests first:
 5. **P1-05 Keyword research slice**: 10 to 30 terms from services and seeds through `SeoProvider` (mock until DataForSEO is approved), limited competitor SERPs, everything labeled as estimates with provenance.
 6. **P1-06 Opportunity scoring view**: score components, confidence, unknown factors, reviewer override with reason.
 7. **P1-07 Proposal**: editable HTML using an original Grnded template, assumptions and unknowns listed, export to HTML and PDF, never auto-sent.
-8. **P1-08 Job runner**: Trigger.dev (or a Postgres queue if Trigger.dev is rejected) calling the services; budget reserve before every provider call; cost and coverage shown on the run.
+8. **P1-08 Job runner**: Postgres queue on `job_runs` (ADR 0003: SKIP LOCKED claims, leases, per-site concurrency) calling the services; budget reserve before every provider call; cost and coverage shown on the run.
 9. **P1-09 End-to-end test**: synthetic prospect fixture to exported proposal in under 10 minutes on mocks, each finding traceable.
 
 Exit: demonstrated on Grnded's own site or an agreed staging target (needs Steve's go-ahead), cost under the cap, forbidden URLs and malformed redirects tested.
 
-## Decisions needed from Steve before Phase 1
+## Decisions (answered 2026-12-20)
 
-1. Where this lives long term: its own private repo (SPEC.md recommends this) or stay inside `builttobook/grnded-search`.
-2. Approve a DataForSEO account with a $50 top-up and a hard $5 spike cap, or stay on mocks through Phase 1.
-3. Which site is the first real audit target (Grnded's own site is the spec's default).
-4. Grnded brand colors and fonts for the workspace and proposal template.
-5. Trigger.dev vs a simple Postgres-backed queue for the first release.
+1. **Repo:** its own private repo. Blocked on Steve creating an empty private repo (this session's GitHub access cannot create repos); then the folder moves with history.
+2. **DataForSEO:** approved. Steve creates a pay-as-you-go account (Labs and SERP API only; no Backlinks subscription). Adapter built (`packages/providers/src/dataforseo/`); capped live spike (`pnpm spike:dataforseo`, $5 max) pending credentials.
+3. **First real target:** grndedagency.com.
+4. **Brand:** Grnded Agency design system applied (navy dark theme, Montserrat 400/600, pill controls, gold as the single accent).
+5. **Jobs:** Postgres queue on `job_runs` (ADR 0003). No Trigger.dev for the first release.

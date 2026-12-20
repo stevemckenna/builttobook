@@ -174,8 +174,16 @@ describe("createProviders", () => {
   });
   it("fails closed for real providers", () => {
     expect(() => createProviders({ SEO_PROVIDER: "dataforseo" })).toThrow(/real calls are disabled/);
-    expect(() => createProviders({ SEO_PROVIDER: "dataforseo", ENABLE_REAL_PROVIDER_CALLS: "true" })).toThrow(
-      /no adapter yet/,
-    );
+    expect(() => createProviders({ SEO_PROVIDER: "semrush", ENABLE_REAL_PROVIDER_CALLS: "true" })).toThrow(/no adapter yet/);
+    expect(() => createProviders({ CRAWL_PROVIDER: "firecrawl", ENABLE_REAL_PROVIDER_CALLS: "true" })).toThrow(/no adapter yet/);
+  });
+  it("requires a spend cap and credentials for DataForSEO", () => {
+    const on = { SEO_PROVIDER: "dataforseo", ENABLE_REAL_PROVIDER_CALLS: "true" };
+    expect(() => createProviders(on)).toThrow(/SPEND_CAP/);
+    expect(() => createProviders({ ...on, REAL_PROVIDER_SPEND_CAP_USD: "500" })).toThrow(/SPEND_CAP/);
+    expect(() => createProviders({ ...on, REAL_PROVIDER_SPEND_CAP_USD: "5" })).toThrow(/missing API login/);
+    const p = createProviders({ ...on, REAL_PROVIDER_SPEND_CAP_USD: "5", DATAFORSEO_LOGIN: "l", DATAFORSEO_PASSWORD: "p" });
+    expect(p.seo.name).toBe("dataforseo");
+    expect(p.crawl.name).toBe("mock-crawl");
   });
 });

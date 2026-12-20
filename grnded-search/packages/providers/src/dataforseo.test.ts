@@ -1,0 +1,144 @@
+import { describe, expect, it } from "vitest";
+import { ProviderError } from "./errors";
+import { DataForSeoClient, type FetchLike, SpendGuard, throwForCode } from "./dataforseo/client";
+import { DataForSeoProvider, locationParams } from "./dataforseo/seo";
+
+const scope = { orgId: "o", siteId: "s", runId: "r" };
+const CA = { country: "CA", language: "en" };
+const LOGIN = "fixture-login";
+const PASSWORD = ["fixture", "credential", "not", "real"].join("-"); // synthetic test value
+
+type Call = { url: string; headers: Record<string, string>; body: unknown };
+
+function fakeFetch(respond: (call: Call) => { status?: number; body: unknown }) {
+  const calls: Call[] = [];
+  const f: FetchLike = async (url, init) => {
+    const call = { url, headers: init.headers, body: JSON.parse(init.body) };
+    calls.push(call);
+    const r = respond(call);
+    return { status: r.status ?? 200, json: async () => r.body };
+  };
+  return { f, calls };
+}
+
+const envelope = (items: unknown[], cost = 0.0125, code = 20000) => ({
+  status_code: 20000,
+  status_message: "Ok.",
+  cost,
+  tasks: [{ id: "t1", status_code: code, status_message: code === 20000 ? "Ok." : "error", cost, result: [{ items }] }],
+});
+
+function provider(respond: Parameters<typeof fakeFetch>[0], capUsd = 1) {
+  const { f, calls } = fakeFetch(respond);
+  const guard = new SpendGuard(capUsd * 1_000_000);
+  const client = new DataForSeoClient({ login: LOGIN, password: PASSWORD, guard, fetch: f });
+  return { p: new DataForSeoProvider(client, { now: () => new Date("2026-12-20T00:00:00Z") }), calls, guard };
+}
+
+describe("DataForSEO adapter", () => {
+  it("sends Basic auth, one task, and location_name when no code is verified", async () => {
+    const { p, calls } = provider(() => ({ body: envelope([]) }));
+    await p.keywordIdeas(scope, ["Fractional CMO", "fractional cmo"], CA);
+    expect(calls).toHaveLength(1);
+    expect(calls[0]!.url).toBe("https://api.dataforseo.com/v3/dataforseo_labs/google/keyword_ideas/live");
+    expect(calls[0]!.headers.Authorization).toBe(`Basic ${Buffer.from(`${LOGIN}:${PASSWORD}`).toString("base64")}`);
+    expect(calls[0]!.body).toEqual([{ keywords: ["fractional cmo"], location_name: "Canada", language_code: "en", limit: 50 }]);
+  });
+
+  it("maps keyword items and keeps unknowns as null, never zero", async () => {
+    const { p } = provider(() => ({
+      body: envelope([
+        {
+          keyword: "fractional cmo calgary",
+          keyword_info: { search_volume: 90, cpc: 6.5 },
+          keyword_properties: { keyword_difficulty: 12 },
+          search_intent_info: { main_intent: "commercial" },
+        },
+        { keyword: "growth officer", keyword_info: { search_volume: null, cpc: null }, keyword_properties: null, search_intent_info: null },
+        { nope: true },
+      ]),
+    }));
+    const r = await p.keywordIdeas(scope, ["fractional cmo"], CA);
+    expect(r.data).toEqual([
+      { query: "fractional cmo calgary", normalizedQuery: "fractional cmo calgary", volumeEstimate: 90, cpcUsd: 6.5, difficulty: 12, intent: "commercial" },
+      { query: "growth officer", normalizedQuery: "growth officer", volumeEstimate: null, cpcUsd: null, difficulty: null, intent: null },
+    ]);
+    expect(r.warnings).toContain("1 item(s) failed validation and were dropped");
+    expect(r.provenance).toMatchObject({ provider: "dataforseo", mock: false, actualUsd: 0.0125 });
+  });
+
+  it("maps organic SERP rows only", async () => {
+    const { p } = provider(() => ({
+      body: envelope([
+        { type: "ai_overview", rank_group: 1, rank_absolute: 1 },
+        { type: "organic", rank_group: 1, rank_absolute: 2, url: "https://a.example/", domain: "a.example", title: "A" },
+        { type: "organic", rank_group: 2, rank_absolute: 3, url: "https://b.example/", domain: "b.example" },
+      ]),
+    }));
+    const r = await p.serp(scope, "fractional cmo", CA);
+    expect(r.data).toEqual([
+      { position: 1, url: "https://a.example/", domain: "a.example", title: "A", type: "organic" },
+      { position: 2, url: "https://b.example/", domain: "b.example", title: null, type: "organic" },
+    ]);
+  });
+
+  it("drops the target itself from competitors", async () => {
+    const { p } = provider(() => ({ body: envelope([{ domain: "grndedagency.com", intersections: 99 }, { domain: "rival.example", intersections: 7 }]) }));
+    const r = await p.competitors(scope, "grndedagency.com", CA);
+    expect(r.data.map((c) => [c.domain, c.overlapKeywords])).toEqual([["rival.example", 7]]);
+  });
+
+  it("refuses a call that would breach the spend cap, before any request", async () => {
+    const { p, calls } = provider(() => ({ body: envelope([]) }), 0.01);
+    await expect(p.keywordIdeas(scope, ["x"], CA)).rejects.toMatchObject({ kind: "not_enabled" });
+    expect(calls).toHaveLength(0);
+  });
+
+  it("records actual vendor cost against the cap", async () => {
+    const { p, guard } = provider(() => ({ body: envelope([], 0.02) }), 0.041);
+    await p.serp(scope, "a", CA);
+    expect(guard.spent).toBe(20_000);
+    await p.serp(scope, "b", CA);
+    await expect(p.serp(scope, "c", CA)).rejects.toMatchObject({ kind: "not_enabled" });
+  });
+
+  it("maps vendor error codes to normalized kinds", () => {
+    const kind = (c: number) => {
+      try {
+        throwForCode(c);
+        return "ok";
+      } catch (e) {
+        return (e as ProviderError).kind;
+      }
+    };
+    expect([20000, 40100, 40200, 40201, 40202, 40501, 50000].map(kind)).toEqual([
+      "ok", "auth", "not_enabled", "not_enabled", "rate_limited", "bad_response", "unavailable",
+    ]);
+  });
+
+  it("treats task-level errors and malformed envelopes as failures", async () => {
+    const bad = provider(() => ({ body: envelope([], 0, 40501) }));
+    await expect(bad.p.serp(scope, "a", CA)).rejects.toMatchObject({ kind: "bad_response" });
+    const junk = provider(() => ({ body: "<html>" }));
+    await expect(junk.p.serp(scope, "a", CA)).rejects.toMatchObject({ kind: "bad_response" });
+    const http401 = provider(() => ({ status: 401, body: {} }));
+    await expect(http401.p.serp(scope, "a", CA)).rejects.toMatchObject({ kind: "auth" });
+  });
+
+  it("never puts the password in an error message", async () => {
+    const { p } = provider(() => ({ body: envelope([], 0, 40100) }));
+    const err = (await p.serp(scope, "a", CA).then(() => new Error("expected failure"), (e: unknown) => e)) as Error;
+    expect(String(err.message)).not.toContain(PASSWORD);
+  });
+
+  it("does not guess location codes", () => {
+    expect(locationParams({ country: "CA", language: "en", locationCode: 1234 })).toEqual({ location_code: 1234, language_code: "en" });
+    expect(() => locationParams({ country: "NZ", language: "en" })).toThrow(ProviderError);
+  });
+
+  it("does not offer backlinks", async () => {
+    const { p, calls } = provider(() => ({ body: envelope([]) }));
+    await expect(p.backlinks(scope, "grndedagency.com")).rejects.toMatchObject({ kind: "not_enabled" });
+    expect(calls).toHaveLength(0);
+  });
+});

@@ -8,3 +8,5 @@ export * from "./mock/crawl";
 export * from "./mock/model";
 export * from "./mock/geo";
 export * from "./mock/cms";
+export * from "./dataforseo/client";
+export * from "./dataforseo/seo";

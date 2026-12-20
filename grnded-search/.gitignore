@@ -8,3 +8,4 @@ coverage/
 .pgdata/
 next-env.d.ts
 *.tsbuildinfo
+spike-output/
