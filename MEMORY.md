@@ -1,6 +1,6 @@
 # MEMORY.md: Built To Book
 
-Last updated: 2026-12-20
+Last updated: 2026-12-21
 
 > **Auto-update instruction:** At the end of every conversation, update this file automatically with anything new: decisions made, progress, or things learned. No need to ask.
 
@@ -27,6 +27,7 @@ This section is current as of 2026-11-02 and overrides older notes below where t
 
 - **Grnded Search Intelligence (internal SEO/GEO platform):** now lives in its own private repo, `stevemckenna/grnded-search` (moved with full history 2026-12-20). Built from Steve's clean-room spec. Phase 0 plus: Grnded brand applied, DataForSEO adapter (pay-as-you-go account, spend-capped), Postgres job queue (ADR 0003). First target is grndedagency.com, focused on the Not-Looking Talent offer, not the growth-marketing offers. Its decisions and backlog live in that repo's `docs/backlog.md`. This is a Grnded internal tool, separate from the Built To Book brand.
 - **Forms rule (Steve, 2026-12-20):** forms are always built in GoHighLevel, on every page (Grnded and Built To Book), so the workflows stay consistent. Never code a form into a page. Page code gets a marked spot for the GHL inline embed, and the handoff says how to build the form in GHL (fields, hidden Page Source field, workflow triggers, test).
+- **Antique Lane SEO analysis (2026-12-21):** DataForSEO competitor and keyword report for antiquelane.ca (new Alberta antiques ecommerce site) saved at `reports/antique-lane-dataforseo-analysis.md`. 15 competitor domains (Canada data), keyword volumes for Canada, Alberta, Calgary and Edmonton, and live top 10 for 3 local searches. Main finding: Calgary and Edmonton antique searches are dominated by directories and Facebook, not store sites; city furniture category pages and an Alberta antique stores guide are the first openings. API cost about $1.57 USD. Separate from the Built To Book brand.
 - **grndedagency.com construction recruiting firms page:** design and copy done for Theo to build, in `stevemckenna/Grnded` PR #15 (`projects/website/pages/construction-recruiting-firms/`). URL `/construction-recruiting-firms/`, targets "construction recruiting firms" (about 2,900 US searches a month). The form is a duplicate of the Not-Looking Talent GHL form with a hidden Page Source field set to `construction-recruiting-firms`. Steve confirmed the "starts at $1,500/month" price on 2026-12-20.
 
 ---
