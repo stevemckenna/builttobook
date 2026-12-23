@@ -214,7 +214,7 @@ Split so Google Search Console shows which part of the site is indexed:
 
 ## 9. Platform notes
 
-**Which platform is Antique Lane on (or planning)?** It changes how the URLs above are built:
+**Update 2026-12-23:** Antique Lane is a from-scratch build. `build-plan.md` recommends Shopify, with Cloudflare for DNS and media storage. How each platform affects the URLs above:
 
 - **Shopify:** URLs are fixed to `/collections/[handle]` and `/products/[handle]`, with no nested folders. Every `[I]` page above becomes a collection (for example `/collections/mid-century-modern-furniture`). Filters come from Shopify Search & Discovery using product metafields for origin, era, style, material and maker. Shopify handles canonicals on filter URLs reasonably well. Maker and country pages are automated collections built on metafield conditions.
 - **WooCommerce / WordPress:** the folder structure above works as shown. Use product categories for the tree, attributes for the facets, and a faceted filter plugin that sets noindex and canonicals on filter URLs.
