@@ -1,0 +1,20 @@
+status,category,country_of_origin,era,style,material,room,size_class,condition,ai_scene_status,video_status,yes_no
+Intake,Furniture,Canada,Pre-1800,Georgian,Oak,Living,Small,Excellent,Not started,Not started,Yes
+Photographed,Lighting,England,1800 to 1849,Victorian,Walnut,Dining,Medium,Very good,Generated,Generated,No
+Ready to list,Mirrors,Scotland,1850 to 1899,Edwardian,Mahogany,Bedroom,Large,Good,Approved,Approved,
+Listed,Clocks,France,1900 to 1919,Art Nouveau,Pine,Office,,As found / needs work,Rejected,Rejected,
+On hold,Rugs,Germany,1920s,Arts and Crafts / Mission,Teak,Kitchen,,,Published,Published,
+Sold,China and porcelain,Netherlands,1930s,Art Deco,Rosewood,Entry,,,,,
+,Pottery,Belgium,1940s,Mid Century Modern,Maple,Outdoor,,,,,
+,Glassware,Denmark,1950s,French Country / Provincial,Cast iron,,,,,,
+,Silver and metalware,Sweden,1960s,Louis XV / XVI,Brass,,,,,,
+,Kitchenware,Norway,1970s,Primitive / Folk,Copper,,,,,,
+,Jewellery,Italy,1980s and later,Farmhouse,Sterling silver,,,,,,
+,Art prints and posters,Austria,Unknown,Industrial,Silver plate,,,,,,
+,Books and maps,United States,,Asian,Porcelain,,,,,,
+,Toys and dolls,China,,Other,Pottery / stoneware,,,,,,
+,Radios cameras and electronics,Japan,,,Glass,,,,,,
+,Sewing machines,Persia / Iran,,,Crystal,,,,,,
+,Tools farm and primitives,India,,,Leather,,,,,,
+,Signs and advertising,Other,,,Textile,,,,,,
+,Records,Unknown,,,Other,,,,,,
